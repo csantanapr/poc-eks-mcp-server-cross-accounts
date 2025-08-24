@@ -1,39 +1,97 @@
 # EKS MCP Server Cross AWS Account Access Tutorial
 
-This repo shows how to uses [EKS MCP Server](https://awslabs.github.io/mcp/servers/eks-mcp-server/) to connect to multiple accounts, multiple AWS profies, multiple AWS Regions, and IAM access Cross AWS Accounts.
+This repository demonstrates how to use the [EKS MCP Server](https://awslabs.github.io/mcp/servers/eks-mcp-server/) to connect to multiple AWS accounts, profiles, and regions with cross-account IAM access.
 
-This repo uses the [Strands Agent SDK](https://strandsagents.com/latest/) to build the AI Agent, but any AI Agent framework can be use.
+This example uses the [Strands Agent SDK](https://strandsagents.com/latest/) to build the AI Agent, but any AI Agent framework can be used.
 
-IAM tutorial: Delegate access across AWS accounts using IAM roles
-https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html
+## Table of Contents
 
-https://awslabs.github.io/mcp/servers/eks-mcp-server/
+- [Prerequisites](#prerequisites)
+- [AWS Account Setup](#aws-account-setup)
+- [AWS Profile Configuration](#aws-profile-configuration)
+- [Testing with MCP Inspector](#testing-with-mcp-inspector)
+- [Usage Methods](#usage-methods)
+  - [Method 1: Multiple MCP Clients with Stdio](#method-1-multiple-mcp-clients-with-stdio)
+  - [Method 2: Single HTTP Client with AgentGateway](#method-2-single-http-client-with-agentgateway)
+- [Example Output](#example-output)
 
+## Prerequisites
 
-Orinating/Source Account: 753080021511
-AWS Source Profile: carrlos+eksworkshop-Admin
+- AWS CLI configured with appropriate credentials
+- Python 3.13+
+- [uv package manager](https://docs.astral.sh/uv/)
+- Node.js (for MCP Inspector testing)
+- Access to both source and destination AWS accounts
+- Proper IAM roles and trust relationships configured
 
+## Quick Start
 
-Destination Account: 015299085168
-Destination Role: arn:aws:iam::015299085168:role/EKS-Admin
-Role Trust Policy
+1. **Clone and setup the project:**
+
+   ```bash
+   git clone <repository-url>
+   cd <repository-name>
+   uv venv .venv --python 3.13
+   source .venv/bin/activate
+   ```
+
+2. **Configure AWS profiles** as shown in the [AWS Profile Configuration](#aws-profile-configuration) section
+
+3. **Choose your preferred method:**
+   - For **Method 1**: Run `uv run agent.py`
+   - For **Method 2**: Install AgentGateway, start it with the config, then run `uv run agent-agentgateway.py`
+
+## Project Structure
+
+```
+├── README.md                    # This documentation
+├── pyproject.toml              # Python project configuration
+├── agent.py                    # Method 1: Multiple stdio MCP clients
+├── agent-agentgateway.py       # Method 2: Single HTTP client via AgentGateway
+├── agentgateway-config.yaml    # AgentGateway configuration
+├── mcp-inspector.png           # MCP Inspector screenshot
+└── agent-gateway-playground.png # AgentGateway UI screenshot
+```
+
+## References
+
+- [IAM Cross-Account Access Tutorial](https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html)
+- [EKS MCP Server Documentation](https://awslabs.github.io/mcp/servers/eks-mcp-server/)
+- [Strands Agent SDK Documentation](https://strandsagents.com/latest/)
+- [AgentGateway Repository](https://github.com/agentgateway/agentgateway)
+
+## AWS Account Setup
+
+### Account Configuration
+
+- **Originating/Source Account**: `753080021511`
+- **AWS Source Profile**: `carrlos+eksworkshop-Admin`
+- **Destination Account**: `015299085168`
+- **Destination Role**: `arn:aws:iam::015299085168:role/EKS-Admin`
+
+### Cross-Account Role Trust Policy
+
+The destination account role must trust the source account:
+
 ```json
 {
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Effect": "Allow",
-            "Principal": {
-                "AWS": "arn:aws:iam::753080021511:role/Admin"
-            },
-            "Action": "sts:AssumeRole",
-            "Condition": {}
-        }
-    ]
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::753080021511:role/Admin"
+      },
+      "Action": "sts:AssumeRole",
+      "Condition": {}
+    }
+  ]
 }
 ```
 
-My `~/.aws/config`:
+## AWS Profile Configuration
+
+Configure your `~/.aws/config` file with the following profiles:
 
 ```ini
 [profile carrlos+eksworkshop-Admin]
@@ -56,8 +114,10 @@ cli_pager =
 credential_process = isengardcli credentials --awscli carrlos@amazon.com --role Admin --region us-west-2
 ```
 
+## Testing with MCP Inspector
 
-Test using MCP Inspector
+Verify your setup works by testing with MCP Inspector:
+
 ```bash
 AWS_REGION=us-west-2 AWS_PROFILE=cross-account-1  npx @modelcontextprotocol/inspector uvx awslabs.eks-mcp-server@latest --allow-write --allow-sensitive-data-access
 ```
@@ -66,7 +126,10 @@ Click `Connect` button, list tools and invoke `list_api_versions` with cluster_n
 
 ![alt text](mcp-inspector.png)
 
-Clusters Mapping
+### Cluster Configuration Mapping
+
+The following mapping defines how clusters are associated with AWS profiles and accounts:
+
 ```yaml
 eks_mcp_servers:
 cross:
@@ -84,83 +147,109 @@ carrlos:
   cross_account: false
 ```
 
-## Using Strands with Stdio Multiple MCPClients
+## Usage Methods
+
+### Method 1: Multiple MCP Clients with Stdio
+
+This method creates separate MCP clients for each AWS profile, allowing direct stdio communication with multiple EKS MCP servers.
+
+#### Setup
 
 ```bash
 uv venv .venv  --python 3.13
 source .venv/bin/activate
 ```
 
-Run agent
+#### Run the Agent
+
 ```bash
 uv run agent.py
 ```
 
-## Using Using Strands with single StreamableHTTP and AgentGateway
+### Method 2: Single HTTP Client with AgentGateway
 
-Install agentgateway
+This method uses AgentGateway to proxy multiple MCP servers through a single HTTP endpoint, simplifying client-side configuration.
+
+#### Install AgentGateway
 
 ```bash
 curl https://raw.githubusercontent.com/agentgateway/agentgateway/refs/heads/main/common/scripts/get-agentgateway | bash
 ```
 
-review config with 2 eks mcp servers
+#### Review Configuration
+
+The configuration file defines 2 EKS MCP servers:
+
 ```bash
 cat agentgateway-config.yaml
 ```
 
 Here is the config `agentgateway-config.yaml`:
+
 ```yaml
 binds:
-- port: 3000
-  listeners:
-  - routes:
-    - policies:
-        cors:
-          allowOrigins:
-            - "*"
-          allowHeaders:
-            - mcp-protocol-version
-            - content-type
-            - cache-control
-      backends:
-      - mcp:
-          targets:
-          - name: cross
-            stdio:
-              cmd: uvx
-              args: ["awslabs.eks-mcp-server@latest","--allow-write","--allow-sensitive-data-access"]
-              env:
-                AWS_REGION: "us-west-2"
-                AWS_PROFILE: "cross-account-1"
-          - name: carrlos
-            stdio:
-              cmd: uvx
-              args: ["awslabs.eks-mcp-server@latest","--allow-write","--allow-sensitive-data-access"]
-              env:
-                AWS_REGION: "us-west-2"
-                AWS_PROFILE: "carrlos-Admin"
-
+  - port: 3000
+    listeners:
+      - routes:
+          - policies:
+              cors:
+                allowOrigins:
+                  - "*"
+                allowHeaders:
+                  - mcp-protocol-version
+                  - content-type
+                  - cache-control
+            backends:
+              - mcp:
+                  targets:
+                    - name: cross
+                      stdio:
+                        cmd: uvx
+                        args:
+                          [
+                            "awslabs.eks-mcp-server@latest",
+                            "--allow-write",
+                            "--allow-sensitive-data-access",
+                          ]
+                        env:
+                          AWS_REGION: "us-west-2"
+                          AWS_PROFILE: "cross-account-1"
+                    - name: carrlos
+                      stdio:
+                        cmd: uvx
+                        args:
+                          [
+                            "awslabs.eks-mcp-server@latest",
+                            "--allow-write",
+                            "--allow-sensitive-data-access",
+                          ]
+                        env:
+                          AWS_REGION: "us-west-2"
+                          AWS_PROFILE: "carrlos-Admin"
 ```
->NOTE a problem I found targets names can't have underscore `_` in their names
 
-Run agentgateway
+> **Note**: Target names cannot contain underscores (`_`) in their names.
+
+#### Run AgentGateway
+
 ```bash
 agentgateway --file agentgateway-config.yaml
 ```
 
-Open UI http://localhost:15000/ui
+#### Test with AgentGateway UI
 
-Testing with AgentGateway UI
-![alt text](agent-gateway-playground.png)
+Open the UI at http://localhost:15000/ui to test the configuration:
 
+![AgentGateway Playground](agent-gateway-playground.png)
 
-Run the agent:
+#### Run the Agent
+
 ```python
 uv run agent-agentgateway.py
 ```
 
 ## Example Output for both methods
+
 ```bash
 ['get_todays_date', 'use_aws', 'environment', 'get_profile_from_cluster', 'cross_get_cloudwatch_logs', 'cross_get_cloudwatch_metrics', 'cross_search_eks_troubleshoot_guide', 'cross_manage_eks_stacks', 'cross_list_k8s_resources', 'cross_get_pod_logs', 'cross_get_k8s_events', 'cross_list_api_versions', 'cross_manage_k8s_resource', 'cross_apply_yaml', 'cross_generate_app_manifest', 'cross_add_inline_policy', 'cross_get_policies_for_role', 'cross_get_eks_metrics_guidance', 'carrlos_get_cloudwatch_logs', 'carrlos_get_cloudwatch_metrics', 'carrlos_search_eks_troubleshoot_guide', 'carrlos_manage_eks_stacks', 'carrlos_list_k8s_resources', 'carrlos_get_pod_logs', 'carrlos_get_k8s_events', 'carrlos_list_api_versions', 'carrlos_manage_k8s_resource', 'carrlos_apply_yaml', 'carrlos_generate_app_manifest', 'carrlos_add_inline_policy', 'carrlos_get_policies_for_role', 'carrlos_get_eks_metrics_guidance']
 I'll help you list the pods in the "agentic-ai-on-eks-workshop" cluster. First, I need to determine which profile to use for this cluster.
