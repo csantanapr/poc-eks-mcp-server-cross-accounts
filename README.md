@@ -64,10 +64,10 @@ This example uses the [Strands Agent SDK](https://strandsagents.com/latest/) to 
 
 ### Account Configuration
 
-- **Originating/Source Account**: `753080021511`
+- **Originating/Source Account**: `111111111111`
 - **AWS Source Profile**: `carrlos+eksworkshop-Admin`
-- **Destination Account**: `015299085168`
-- **Destination Role**: `arn:aws:iam::015299085168:role/EKS-Admin`
+- **Destination Account**: `222222222222`
+- **Destination Role**: `arn:aws:iam::222222222222:role/EKS-Admin`
 
 ### Cross-Account Role Trust Policy
 
@@ -80,7 +80,7 @@ The destination account role must trust the source account:
     {
       "Effect": "Allow",
       "Principal": {
-        "AWS": "arn:aws:iam::753080021511:role/Admin"
+        "AWS": "arn:aws:iam::111111111111:role/Admin"
       },
       "Action": "sts:AssumeRole",
       "Condition": {}
@@ -104,7 +104,7 @@ credential_process = isengardcli credentials --awscli carrlos+eksworkshop@amazon
 output = yaml
 region = us-west-2
 cli_pager =
-role_arn = arn:aws:iam::015299085168:role/EKS-Admin
+role_arn = arn:aws:iam::222222222222:role/EKS-Admin
 source_profile = carrlos+eksworkshop-Admin
 
 [profile carrlos-Admin]
@@ -136,14 +136,14 @@ cross:
   cluster_name: agentic-ai-on-eks-workshop
   profile: cross-account-1
   mcp_namespace: cross
-  account: "015299085168"
+  account: "222222222222"
   cross_account: true
-  source_account: "753080021511"
+  source_account: "111111111111"
 carrlos:
   cluster_name: cloud-provider-1
   profile: carrlos-Admin
   mcp_namespace: carrlos
-  account: "015299085168"
+  account: "222222222222"
   cross_account: false
 ```
 
