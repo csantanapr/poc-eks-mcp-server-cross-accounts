@@ -1,5 +1,9 @@
 # EKS MCP Server Cross AWS Account Access Tutorial
 
+This repo shows how to uses [EKS MCP Server](https://awslabs.github.io/mcp/servers/eks-mcp-server/) to connect to multiple accounts, multiple AWS profies, multiple AWS Regions, and IAM access Cross AWS Accounts.
+
+This repo uses the [Strands Agent SDK](https://strandsagents.com/latest/) to build the AI Agent, but any AI Agent framework can be use.
+
 IAM tutorial: Delegate access across AWS accounts using IAM roles
 https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_cross-account-with-roles.html
 
