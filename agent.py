@@ -1,3 +1,10 @@
+# /// script
+# requires-python = ">=3.13"
+# dependencies = [
+#     "strands-agents>=1.4.0",
+#     "strands-agents-tools>=0.2.3",
+# ]
+# ///
 from datetime import datetime
 from strands import Agent, tool
 from strands_tools import use_aws, environment
@@ -52,11 +59,11 @@ def get_profile_from_cluster(cluster_name: str) -> str:
         cluster_name: Name of the EKS cluster
 
     Returns:
-        The namespace prefix to use for tools (e.g., "cross_account_1" or "carrlos_admin")
+        The namespace prefix to use for tools (e.g., "cross" or "carrlos")
     """
     cluster_to_namespace = {
-        "agentic-ai-on-eks-workshop": "cross_account_1",
-        "cloud-provider-1": "carrlos_admin"
+        "agentic-ai-on-eks-workshop": "cross",
+        "cloud-provider-1": "carrlos"
     }
 
     namespace = cluster_to_namespace.get(cluster_name)
@@ -92,8 +99,8 @@ with mcp_client, mcp_client_2:
     mcp_tools_2 = mcp_client_2.list_tools_sync()
 
     # Namespace the tools to avoid conflicts
-    namespaced_tools_1 = [NamespacedMCPTool(tool, "cross_account_1") for tool in mcp_tools]
-    namespaced_tools_2 = [NamespacedMCPTool(tool, "carrlos_admin") for tool in mcp_tools_2]
+    namespaced_tools_1 = [NamespacedMCPTool(tool, "cross") for tool in mcp_tools]
+    namespaced_tools_2 = [NamespacedMCPTool(tool, "carrlos") for tool in mcp_tools_2]
 
     all_tools = [get_todays_date, use_aws, environment, get_profile_from_cluster] + namespaced_tools_1 + namespaced_tools_2
     agent = Agent(
@@ -105,12 +112,12 @@ with mcp_client, mcp_client_2:
                     IMPORTANT: When working with EKS clusters, you MUST:
                     1. First call get_profile_from_cluster(cluster_name) to determine which AWS profile/namespace to use
                     2. Use the returned profile information to select the correct namespaced tools:
-                    - If profile is "cross-account-1", use tools prefixed with "cross_account_1__"
-                    - If profile is "carrlos-Admin", use tools prefixed with "carrlos_admin__"
+                    - If profile is "cross-account-1", use tools prefixed with "cross__"
+                    - If profile is "carrlos-Admin", use tools prefixed with "carrlos__"
 
                     For example:
-                    - For cluster "agentic-ai-on-eks-workshop" → use "cross_account_1__" tools
-                    - For cluster "cloud-provider-1" → use "carrlos_admin__" tools
+                    - For cluster "agentic-ai-on-eks-workshop" → use "cross__" tools
+                    - For cluster "cloud-provider-1" → use "carrlos__" tools
 
                     Always check the cluster-to-profile mapping before executing any Kubernetes operations.
                     """,

@@ -1,0 +1,29 @@
+binds:
+- port: 3000
+  listeners:
+  - routes:
+    - policies:
+        cors:
+          allowOrigins:
+            - "*"
+          allowHeaders:
+            - mcp-protocol-version
+            - content-type
+            - cache-control
+      backends:
+      - mcp:
+          targets:
+          - name: cross
+            stdio:
+              cmd: uvx
+              args: ["awslabs.eks-mcp-server@latest","--allow-write","--allow-sensitive-data-access"]
+              env:
+                AWS_REGION: "us-west-2"
+                AWS_PROFILE: "cross-account-1"
+          - name: carrlos
+            stdio:
+              cmd: uvx
+              args: ["awslabs.eks-mcp-server@latest","--allow-write","--allow-sensitive-data-access"]
+              env:
+                AWS_REGION: "us-west-2"
+                AWS_PROFILE: "carrlos-Admin"
